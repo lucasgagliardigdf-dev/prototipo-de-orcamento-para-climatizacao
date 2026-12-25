@@ -2,7 +2,7 @@ import { calcular, fotografarTabela } from './calculo.js';
 import { STATUS, salvar, mudou, mudarStatus, usarPrecosAtuais, duplicar, fotosEmUso } from './historico.js';
 import { orcamentosDeExemplo } from './exemplos.js';
 import { formatarReais, montarMensagem, rotuloTotal, textoTotal, dataValidade } from './mensagem.js';
-import { CONFIG_PADRAO } from './dados.js';
+import { CONFIG_PADRAO, TEXTO_ANTIGO } from './dados.js';
 import { normalizarConfig, normalizarOrcamento, textoSobre } from './config.js';
 import { criarAjustes, reduzirImagem } from './ajustes.js';
 import { guardarFoto, lerFoto, limparFotos } from './fotos.js';
@@ -31,7 +31,11 @@ let tela = 'novo';
 function carregarConfig() {
   try {
     const salvo = localStorage.getItem(CHAVE_CONFIG);
-    if (salvo) return normalizarConfig(JSON.parse(salvo));
+    if (salvo) {
+      const lida = normalizarConfig(JSON.parse(salvo));
+      if (lida.textoMensagem === TEXTO_ANTIGO) lida.textoMensagem = CONFIG_PADRAO.textoMensagem;
+      return lida;
+    }
   } catch { /* configuração ilegível: usa o padrão */ }
   return normalizarConfig(CONFIG_PADRAO);
 }
@@ -173,10 +177,12 @@ function desenharItens() {
     const figura = config.servicos.find((x) => x.id === item.servicoId)?.imagem;
     const btus = orcamento.tabela.btus ?? Object.keys(s?.precos ?? {}).map(Number);
     return `<div class="cartao" data-i="${i}">
+      <div class="topo-item">
       ${figura ? `<img class="ilustracao" src="${escapar(figura)}" alt="">` : ''}
       <label>Serviço
         <select data-campo="servicoId">${opcoes([['', 'Escolha…'], ...servicos.map((x) => [x.id, x.nome])], item.servicoId)}</select>
       </label>
+      </div>
       <div class="duas">
         <label>Quantidade
           <input data-campo="quantidade" inputmode="numeric" value="${escapar(item.quantidade)}">
@@ -188,8 +194,10 @@ function desenharItens() {
       ${s?.usaTubulacao ? `<label>Metros de tubulação (por aparelho)
         <input data-campo="metros" inputmode="decimal" value="${escapar(item.metros)}" placeholder="Deixe vazio se não souber">
       </label>` : ''}
+      <div class="duas">
       <label class="opcao"><input type="checkbox" data-campo="acessoDificil" ${item.acessoDificil ? 'checked' : ''}>Acesso difícil</label>
-      <label class="opcao"><input type="checkbox" data-campo="ajusteEletrico" ${item.ajusteEletrico ? 'checked' : ''}>Precisa de ajuste elétrico</label>
+      <label class="opcao"><input type="checkbox" data-campo="ajusteEletrico" ${item.ajusteEletrico ? 'checked' : ''}>Ajuste elétrico</label>
+      </div>
       ${orcamento.itens.length > 1 ? '<button type="button" class="link" data-remover>Remover serviço</button>' : ''}
     </div>`;
   }).join('');
@@ -216,14 +224,15 @@ function atualizar() {
 
   if (tela === 'previa') {
     const linha = (a, b, classe = '', tipo = '') => `<div class="linha ${tipo}"><span>${escapar(a)}</span><span class="${classe}">${escapar(b)}</span></div>`;
-    $('previa').innerHTML = `<div class="cartao">
-      ${linha('Cliente', orcamento.cliente.trim() || 'não informado')}
+    $('previa').innerHTML = `<div class="cartao documento">
+      <p class="para">Orçamento para<strong>${escapar(orcamento.cliente.trim() || 'cliente não informado')}</strong>
+        <small>Válido até ${dataValidade(orcamento.data, orcamento.tabela.regras.validadeDias)}</small></p>
       ${r.itens.flat().map((l) => l.valor === null
         ? linha(`${l.descricao} (${l.motivo})`, 'a confirmar', 'pendente')
         : linha(l.descricao, formatarReais(l.valor))).join('')}
       ${r.desconto ? linha(`Desconto (${r.descontoPct.toLocaleString('pt-BR')}%)`, `-${formatarReais(r.desconto)}`) : ''}
-      ${linha(rotuloTotal(r), textoTotal(r))}
-      ${linha('Válido até', dataValidade(orcamento.data, orcamento.tabela.regras.validadeDias))}
+      <div class="total-doc"><span>${rotuloTotal(r)}</span><strong>${escapar(formatarReais(r.total))}</strong>
+        ${r.parcial ? '<small class="pendente">+ itens a confirmar</small>' : ''}</div>
       ${orcamento.observacoes.trim() ? linha('Observações', orcamento.observacoes.trim(), '', 'bloco') : ''}
     </div>`;
     $('mensagem').value = montarMensagem(orcamento, r, configDoOrcamento());

@@ -27,5 +27,9 @@ export const CONFIG_PADRAO = {
     validadeDias: 7,
   },
   textoMensagem:
-    '{saudacao}\nSegue o orçamento da {empresa}:\n\n{itens}\n\n{desconto}{total}\nVálido até {validade}.\n{observacoes}\n{contato}',
+    '{saudacao} Tudo bem?\nAqui é da {empresa}. Segue o orçamento:\n\n{itens}\n\n{desconto}*{total}*\nVálido até {validade}.\n{observacoes}\nPara agendar, é só responder por aqui.\n\n{contato}',
 };
+
+// Texto de fábrica anterior: quem nunca o alterou recebe o novo.
+export const TEXTO_ANTIGO =
+  '{saudacao}\nSegue o orçamento da {empresa}:\n\n{itens}\n\n{desconto}{total}\nVálido até {validade}.\n{observacoes}\n{contato}';
