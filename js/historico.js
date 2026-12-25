@@ -3,7 +3,10 @@ import { fotografarTabela } from './calculo.js';
 
 export const STATUS = { enviado: 'Enviado', aprovado: 'Aprovado', recusado: 'Recusado' };
 
-const conteudo = (o) => JSON.stringify([o.cliente, o.itens, o.descontoPct, o.observacoes, o.data, o.tabela]);
+const conteudo = (o) => JSON.stringify([o.cliente, o.itens, o.descontoPct, o.observacoes, o.data, o.tabela, o.fotos ?? []]);
+
+// Identificadores das fotos usadas por qualquer um destes orçamentos.
+export const fotosEmUso = (orcamentos) => new Set(orcamentos.flatMap((o) => o.fotos ?? []));
 
 // Há algo diferente do que está salvo?
 export const mudou = (orcamento, salvo) => !salvo || conteudo(orcamento) !== conteudo(salvo);

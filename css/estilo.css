@@ -34,3 +34,6 @@ header img { object-fit: contain; }
 summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 input[type=color] { height: 48px; padding: 4px; }
 .largo { width: 100%; }
+.galeria { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 6px; }
+.galeria figure { margin: 0; font-size: 12px; text-align: center; }
+.galeria img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calcular } from '../js/calculo.js';
-import { salvar, mudarStatus, duplicar } from '../js/historico.js';
+import { salvar, mudarStatus, duplicar, mudou, fotosEmUso } from '../js/historico.js';
 import { orcamentosDeExemplo } from '../js/exemplos.js';
 import { CONFIG_PADRAO } from '../js/dados.js';
 
@@ -48,4 +48,12 @@ test('duplicar usa preços atuais e não altera o original', () => {
   assert.equal(copia.data, '2026-02-01');
   assert.equal(calcular(copia, copia.tabela).total, 70000);
   assert.equal(calcular(original, original.tabela).total, 55000);
+});
+
+test('fotos: contam como mudança, acompanham a cópia e são listadas', () => {
+  const [a] = exemplos();
+  const comFoto = { ...a, fotos: ['f-1'] };
+  assert.equal(mudou(comFoto, a), true);
+  assert.deepEqual(duplicar(comFoto, CONFIG_PADRAO, '2026-02-01').fotos, ['f-1']);
+  assert.deepEqual([...fotosEmUso([comFoto, a])], ['f-1']);
 });

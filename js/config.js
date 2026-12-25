@@ -63,6 +63,7 @@ export function normalizarOrcamento(o) {
   return {
     id, data: o.data, cliente: texto(o.cliente), observacoes: texto(o.observacoes, 2000),
     descontoPct: texto(o.descontoPct, 10),
+    fotos: Array.isArray(o.fotos) ? o.fotos.map(idSeguro).filter(Boolean).slice(0, 6) : [],
     status: ['enviado', 'aprovado', 'recusado'].includes(o.status) ? o.status : 'enviado',
     itens: o.itens.map((i) => ({
       servicoId: idSeguro(i.servicoId), quantidade: texto(i.quantidade, 10),

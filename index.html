@@ -7,18 +7,21 @@
   <meta name="robots" content="noindex">
   <title>Orçamento de climatização (protótipo)</title>
   <link rel="icon" href="img/logo.svg">
+  <link rel="apple-touch-icon" href="img/icone.png">
+  <meta name="apple-mobile-web-app-title" content="Orçamentos">
   <script type="importmap">
     { "imports": {
-      "./js/calculo.js": "./js/calculo.js?v=3",
-      "./js/mensagem.js": "./js/mensagem.js?v=3",
-      "./js/historico.js": "./js/historico.js?v=3",
-      "./js/exemplos.js": "./js/exemplos.js?v=3",
-      "./js/dados.js": "./js/dados.js?v=3",
-      "./js/config.js": "./js/config.js?v=3",
-      "./js/ajustes.js": "./js/ajustes.js?v=3"
+      "./js/calculo.js": "./js/calculo.js?v=4",
+      "./js/mensagem.js": "./js/mensagem.js?v=4",
+      "./js/historico.js": "./js/historico.js?v=4",
+      "./js/exemplos.js": "./js/exemplos.js?v=4",
+      "./js/dados.js": "./js/dados.js?v=4",
+      "./js/config.js": "./js/config.js?v=4",
+      "./js/ajustes.js": "./js/ajustes.js?v=4",
+      "./js/fotos.js": "./js/fotos.js?v=4"
     } }
   </script>
-  <link rel="stylesheet" href="css/estilo.css?v=3">
+  <link rel="stylesheet" href="css/estilo.css?v=4">
 </head>
 <body>
   <div id="aviso-demo" class="aviso">Demonstração · preços e clientes fictícios</div>
@@ -45,6 +48,14 @@
       </label>
       <div id="itens"></div>
       <button id="adicionar" type="button" class="secundario">+ Adicionar serviço</button>
+      <div class="cartao">
+        <label>Fotos do local (até 6)
+          <input id="fotos" type="file" accept="image/*" multiple>
+        </label>
+        <div id="galeria" class="galeria"></div>
+        <p id="retorno-fotos" class="alerta" role="status"></p>
+        <small>As fotos ficam só neste celular e não vão na mensagem.</small>
+      </div>
       <label>Desconto (%)
         <input id="desconto" inputmode="decimal" placeholder="0">
       </label>
@@ -58,11 +69,13 @@
     <section id="tela-previa" hidden>
       <h1>Prévia</h1>
       <div id="previa"></div>
+      <div id="galeria-previa" class="galeria"></div>
       <h2>Mensagem para o WhatsApp</h2>
       <textarea id="mensagem" rows="16" readonly></textarea>
       <button id="salvar" type="button" class="secundario">Salvar no histórico sem copiar</button>
       <p id="retorno" class="alerta" role="status"></p>
       <button id="voltar" type="button" class="secundario">Voltar e ajustar</button>
+      <button id="proximo" type="button" class="secundario">Começar outro orçamento</button>
     </section>
 
     <section id="tela-historico" hidden>
@@ -92,6 +105,6 @@
     <button id="acao" type="button"></button>
   </footer>
 
-  <script type="module" src="js/app.js?v=3"></script>
+  <script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>

@@ -14,7 +14,7 @@ const REGRAS = [
 ];
 
 // Reduz a foto antes de guardar, para caber no navegador.
-function reduzirImagem(arquivo, lado = 320) {
+export function reduzirImagem(arquivo, lado = 320, tipo = 'image/png') {
   return new Promise((ok, erro) => {
     const url = URL.createObjectURL(arquivo);
     const img = new Image();
@@ -25,7 +25,7 @@ function reduzirImagem(arquivo, lado = 320) {
       tela.height = Math.max(1, Math.round(img.height * escala));
       tela.getContext('2d').drawImage(img, 0, 0, tela.width, tela.height);
       URL.revokeObjectURL(url);
-      ok(tela.toDataURL('image/png'));
+      ok(tela.toDataURL(tipo, 0.7));
     };
     img.onerror = () => { URL.revokeObjectURL(url); erro(new Error('imagem inválida')); };
     img.src = url;

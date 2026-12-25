@@ -1,10 +1,11 @@
 import { calcular, fotografarTabela } from './calculo.js';
-import { STATUS, salvar, mudou, mudarStatus, usarPrecosAtuais, duplicar } from './historico.js';
+import { STATUS, salvar, mudou, mudarStatus, usarPrecosAtuais, duplicar, fotosEmUso } from './historico.js';
 import { orcamentosDeExemplo } from './exemplos.js';
 import { formatarReais, montarMensagem, rotuloTotal, textoTotal, dataValidade } from './mensagem.js';
 import { CONFIG_PADRAO } from './dados.js';
 import { normalizarConfig, normalizarOrcamento, textoSobre } from './config.js';
-import { criarAjustes } from './ajustes.js';
+import { criarAjustes, reduzirImagem } from './ajustes.js';
+import { guardarFoto, lerFoto, limparFotos } from './fotos.js';
 
 const CHAVE = 'orcamento.rascunho.v1';
 const CHAVE_HISTORICO = 'orcamento.historico.v1';
@@ -19,7 +20,7 @@ const hoje = (diasAtras = 0) => {
 };
 const novoItem = () => ({ servicoId: '', quantidade: '1', btus: '', metros: '', acessoDificil: false, ajusteEletrico: false });
 const novoOrcamento = () => ({
-  cliente: '', itens: [novoItem()], descontoPct: '', observacoes: '', data: hoje(),
+  cliente: '', itens: [novoItem()], descontoPct: '', observacoes: '', data: hoje(), fotos: [],
   tabela: fotografarTabela(config),
 });
 
@@ -108,7 +109,7 @@ function salvarNoHistorico() {
 
 // Antes de trocar o orçamento da tela, avisa se algo vai se perder.
 function podeDescartar() {
-  const vazio = !orcamento.id && !orcamento.cliente.trim() && orcamento.itens.every((i) => !i.servicoId);
+  const vazio = !orcamento.id && !orcamento.cliente.trim() && orcamento.itens.every((i) => !i.servicoId) && !orcamento.fotos?.length;
   const salvo = lerHistorico()?.find((o) => o.id === orcamento.id);
   return vazio || !mudou(orcamento, salvo) || confirm('O orçamento na tela tem mudanças não salvas. Descartar?');
 }
@@ -117,6 +118,25 @@ function abrir(novo) {
   orcamento = novo;
   preencherCampos();
   mostrar('novo');
+  faxina();
+}
+
+// Só apaga fotos se o histórico foi lido, para não perder nada por engano.
+function faxina() {
+  const lista = lerHistorico();
+  if (lista) limparFotos(fotosEmUso([...lista, orcamento])).catch(() => {});
+}
+
+async function desenharFotos() {
+  const ids = orcamento.fotos ?? [];
+  const dados = await Promise.all(ids.map((id) => lerFoto(id).catch(() => undefined)));
+  if (ids !== (orcamento.fotos ?? ids)) return; // trocou de orçamento enquanto carregava
+  const figura = (src, i, comBotao) => `<figure>${src
+    ? `<img src="${escapar(src)}" alt="Foto ${i + 1} do local">`
+    : '<span>Foto não está neste celular</span>'}
+    ${comBotao ? `<button type="button" class="link" data-foto="${i}">Remover</button>` : ''}</figure>`;
+  $('galeria').innerHTML = dados.map((d, i) => figura(d, i, true)).join('');
+  $('galeria-previa').innerHTML = dados.map((d, i) => figura(d, i, false)).join('');
 }
 
 function desenharHistorico() {
@@ -233,6 +253,8 @@ function preencherCampos() {
   $('desconto').value = orcamento.descontoPct;
   $('observacoes').value = orcamento.observacoes;
   desenharItens();
+  $('retorno-fotos').textContent = '';
+  desenharFotos();
 }
 
 async function copiar() {
@@ -305,6 +327,37 @@ $('restaurar').addEventListener('click', () => {
   avisarArquivo('Padrão restaurado.');
 });
 
+$('fotos').addEventListener('change', async (e) => {
+  const arquivos = [...e.target.files];
+  e.target.value = '';
+  const alvo = orcamento;
+  alvo.fotos ??= [];
+  let aviso = '';
+  for (const arquivo of arquivos) {
+    if (alvo.fotos.length >= 6) { aviso = 'Limite de 6 fotos.'; break; }
+    try {
+      const dados = await reduzirImagem(arquivo, 1280, 'image/jpeg');
+      const id = `f-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      await guardarFoto(id, dados);
+      if (alvo !== orcamento) return;
+      alvo.fotos.push(id);
+      guardar();
+    } catch {
+      aviso = 'Uma foto não pôde ser guardada.';
+    }
+  }
+  $('retorno-fotos').textContent = aviso;
+  desenharFotos();
+});
+$('galeria').addEventListener('click', (e) => {
+  const i = e.target.dataset.foto;
+  if (i === undefined) return;
+  orcamento.fotos = orcamento.fotos.filter((_, n) => n !== Number(i));
+  guardar();
+  desenharFotos();
+});
+$('proximo').addEventListener('click', () => { if (podeDescartar()) abrir(novoOrcamento()); });
+
 aplicarAparencia();
 // Grava os exemplos já na primeira abertura, para mudanças de preço não os alterarem.
 if (lerHistorico()) gravarHistorico(lerHistorico());
@@ -367,6 +420,7 @@ $('lista').addEventListener('click', (e) => {
     if (!confirm(`Apagar o orçamento de ${salvo.cliente.trim() || 'sem nome'}? Não dá para desfazer.`)) return;
     if (!gravarHistorico(lerHistorico().filter((o) => o.id !== id))) return alert('Não foi possível apagar.');
     if (orcamento.id === id) { orcamento = novoOrcamento(); preencherCampos(); guardar(); }
+    faxina();
     return desenharHistorico();
   }
   // Se já está aberto para edição, volta a ele sem perder o que foi digitado.
@@ -377,3 +431,4 @@ $('lista').addEventListener('click', (e) => {
 
 preencherCampos();
 mostrar('novo');
+faxina();
