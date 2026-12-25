@@ -106,5 +106,7 @@ export function calcular(orcamento, tabela) {
 
 // Cópia dos preços e regras, guardada dentro do orçamento.
 export function fotografarTabela(config) {
-  return structuredClone({ servicos: config.servicos, regras: config.regras });
+  // Sem as imagens, para o histórico não ocupar espaço à toa.
+  const servicos = config.servicos.map(({ imagem, ...s }) => s);
+  return structuredClone({ servicos, regras: config.regras, btus: config.btus });
 }

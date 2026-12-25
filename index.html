@@ -7,10 +7,21 @@
   <meta name="robots" content="noindex">
   <title>Orçamento de climatização (protótipo)</title>
   <link rel="icon" href="img/logo.svg">
-  <link rel="stylesheet" href="css/estilo.css?v=2">
+  <script type="importmap">
+    { "imports": {
+      "./js/calculo.js": "./js/calculo.js?v=3",
+      "./js/mensagem.js": "./js/mensagem.js?v=3",
+      "./js/historico.js": "./js/historico.js?v=3",
+      "./js/exemplos.js": "./js/exemplos.js?v=3",
+      "./js/dados.js": "./js/dados.js?v=3",
+      "./js/config.js": "./js/config.js?v=3",
+      "./js/ajustes.js": "./js/ajustes.js?v=3"
+    } }
+  </script>
+  <link rel="stylesheet" href="css/estilo.css?v=3">
 </head>
 <body>
-  <div class="aviso">Protótipo · todos os dados são fictícios</div>
+  <div id="aviso-demo" class="aviso">Demonstração · preços e clientes fictícios</div>
   <header>
     <img id="logo" alt="" width="40" height="40">
     <strong id="empresa"></strong>
@@ -19,6 +30,7 @@
   <nav>
     <button id="aba-novo" type="button">Orçamento</button>
     <button id="aba-historico" type="button">Histórico</button>
+    <button id="aba-ajustes" type="button">Ajustes</button>
   </nav>
 
   <main>
@@ -57,6 +69,22 @@
       <h1>Histórico</h1>
       <div id="lista"></div>
     </section>
+
+    <section id="tela-ajustes" hidden>
+      <h1>Configurações</h1>
+      <div id="ajustes"></div>
+      <div class="cartao">
+        <h2>Arquivos</h2>
+        <p>Exportar guarda uma cópia em um arquivo. Importar lê esse arquivo de volta.</p>
+        <button id="exportar-config" type="button" class="secundario">Exportar configurações</button>
+        <button id="exportar-historico" type="button" class="secundario">Exportar histórico (tem nomes de clientes)</button>
+        <label>Importar arquivo
+          <input id="importar" type="file" accept=".json,application/json">
+        </label>
+        <p id="retorno-arquivo" class="alerta" role="status"></p>
+        <button id="restaurar" type="button" class="link">Restaurar o padrão de fábrica</button>
+      </div>
+    </section>
   </main>
 
   <footer>
@@ -64,6 +92,6 @@
     <button id="acao" type="button"></button>
   </footer>
 
-  <script type="module" src="js/app.js?v=2"></script>
+  <script type="module" src="js/app.js?v=3"></script>
 </body>
 </html>

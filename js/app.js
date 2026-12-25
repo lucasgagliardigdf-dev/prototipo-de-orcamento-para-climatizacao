@@ -2,11 +2,13 @@ import { calcular, fotografarTabela } from './calculo.js';
 import { STATUS, salvar, mudou, mudarStatus, usarPrecosAtuais, duplicar } from './historico.js';
 import { orcamentosDeExemplo } from './exemplos.js';
 import { formatarReais, montarMensagem, rotuloTotal, textoTotal, dataValidade } from './mensagem.js';
-import { CONFIG_PADRAO, BTUS } from './dados.js';
+import { CONFIG_PADRAO } from './dados.js';
+import { normalizarConfig, normalizarOrcamento, textoSobre } from './config.js';
+import { criarAjustes } from './ajustes.js';
 
-const config = CONFIG_PADRAO;
 const CHAVE = 'orcamento.rascunho.v1';
 const CHAVE_HISTORICO = 'orcamento.historico.v1';
+const CHAVE_CONFIG = 'orcamento.config.v1';
 const $ = (id) => document.getElementById(id);
 const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -21,8 +23,44 @@ const novoOrcamento = () => ({
   tabela: fotografarTabela(config),
 });
 
+let config = carregarConfig();
 let orcamento = carregar();
 let tela = 'novo';
+
+function carregarConfig() {
+  try {
+    const salvo = localStorage.getItem(CHAVE_CONFIG);
+    if (salvo) return normalizarConfig(JSON.parse(salvo));
+  } catch { /* configuração ilegível: usa o padrão */ }
+  return normalizarConfig(CONFIG_PADRAO);
+}
+
+function salvarConfig(nova) {
+  try { localStorage.setItem(CHAVE_CONFIG, JSON.stringify(nova)); } catch { return false; }
+  config = nova;
+  // Um orçamento ainda não salvo passa a usar os preços novos. Os salvos não mudam.
+  if (!orcamento.id) orcamento.tabela = fotografarTabela(config);
+  aplicarAparencia();
+  desenharItens();
+  guardar();
+  return true;
+}
+
+function aplicarAparencia() {
+  const { principal, topo } = config.cores;
+  const estilo = document.documentElement.style;
+  estilo.setProperty('--cor', principal);
+  estilo.setProperty('--sobre-cor', textoSobre(principal));
+  // Cor clara não se lê como texto sobre branco.
+  estilo.setProperty('--cor-texto', textoSobre(principal) === '#ffffff' ? principal : '#17242b');
+  estilo.setProperty('--topo', topo);
+  estilo.setProperty('--sobre-topo', textoSobre(topo));
+  document.querySelector('meta[name=theme-color]').content = principal;
+  $('empresa').textContent = config.empresa.nome;
+  $('logo').hidden = !config.empresa.logo;
+  if (config.empresa.logo) $('logo').src = config.empresa.logo;
+  $('aviso-demo').hidden = !config.avisoDemonstracao;
+}
 
 function carregar() {
   try {
@@ -101,6 +139,7 @@ function desenharHistorico() {
         <button type="button" data-acao="editar">Editar</button>
         <button type="button" data-acao="duplicar" class="secundario">Duplicar</button>
       </div>
+      <button type="button" class="link" data-acao="apagar">Apagar</button>
     </div>`;
   }).join('');
 }
@@ -110,8 +149,11 @@ function desenharItens() {
   $('itens').innerHTML = orcamento.itens.map((item, i) => {
     const s = servicos.find((x) => x.id === item.servicoId);
     const opcoes = (lista, atual) => lista.map(([v, t]) =>
-      `<option value="${v}" ${String(v) === String(atual) ? 'selected' : ''}>${escapar(t)}</option>`).join('');
+      `<option value="${escapar(v)}" ${String(v) === String(atual) ? 'selected' : ''}>${escapar(t)}</option>`).join('');
+    const figura = config.servicos.find((x) => x.id === item.servicoId)?.imagem;
+    const btus = orcamento.tabela.btus ?? Object.keys(s?.precos ?? {}).map(Number);
     return `<div class="cartao" data-i="${i}">
+      ${figura ? `<img class="ilustracao" src="${escapar(figura)}" alt="">` : ''}
       <label>Serviço
         <select data-campo="servicoId">${opcoes([['', 'Escolha…'], ...servicos.map((x) => [x.id, x.nome])], item.servicoId)}</select>
       </label>
@@ -120,7 +162,7 @@ function desenharItens() {
           <input data-campo="quantidade" inputmode="numeric" value="${escapar(item.quantidade)}">
         </label>
         ${s?.porBTU ? `<label>BTUs
-          <select data-campo="btus">${opcoes([['', 'Não sei'], ...BTUS.map((b) => [b, b.toLocaleString('pt-BR')])], item.btus)}</select>
+          <select data-campo="btus">${opcoes([['', 'Não sei'], ...btus.map((b) => [b, b.toLocaleString('pt-BR')])], item.btus)}</select>
         </label>` : ''}
       </div>
       ${s?.usaTubulacao ? `<label>Metros de tubulação (por aparelho)
@@ -150,7 +192,7 @@ function atualizar() {
 
   const aviso = $('aviso-desconto');
   aviso.hidden = !r.descontoLimitado;
-  aviso.textContent = `O desconto máximo é ${orcamento.tabela.regras.descontoMaximoPct}%. Foi aplicado o máximo.`;
+  aviso.textContent = `O desconto máximo é ${orcamento.tabela.regras.descontoMaximoPct ?? 0}%. Foi aplicado o máximo.`;
 
   if (tela === 'previa') {
     const linha = (a, b, classe = '') => `<div class="linha"><span>${escapar(a)}</span><span class="${classe}">${escapar(b)}</span></div>`;
@@ -174,8 +216,11 @@ function mostrar(nova) {
   $('tela-novo').hidden = tela !== 'novo';
   $('tela-previa').hidden = tela !== 'previa';
   $('tela-historico').hidden = tela !== 'historico';
-  document.querySelector('footer').hidden = tela === 'historico';
-  $('aba-novo').classList.toggle('ativa', tela !== 'historico');
+  $('tela-ajustes').hidden = tela !== 'ajustes';
+  document.querySelector('footer').hidden = tela === 'historico' || tela === 'ajustes';
+  $('aba-novo').classList.toggle('ativa', tela === 'novo' || tela === 'previa');
+  $('aba-ajustes').classList.toggle('ativa', tela === 'ajustes');
+  if (tela === 'ajustes') ajustes.desenhar();
   $('aba-historico').classList.toggle('ativa', tela === 'historico');
   $('retorno').textContent = '';
   if (tela === 'historico') desenharHistorico();
@@ -205,8 +250,64 @@ async function copiar() {
   $('retorno').textContent = salvou ? 'Salvo no histórico.' : 'Atenção: não foi possível salvar no histórico.';
 }
 
-$('empresa').textContent = config.empresa.nome;
-$('logo').src = config.empresa.logo;
+const ajustes = criarAjustes($('ajustes'), { obterConfig: () => config, salvarConfig });
+
+function baixar(nome, dados) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(dados)], { type: 'application/json' }));
+  link.download = nome;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+const avisarArquivo = (t) => { $('retorno-arquivo').textContent = t; };
+
+$('aba-ajustes').addEventListener('click', () => mostrar('ajustes'));
+$('exportar-config').addEventListener('click', () => baixar(`configuracoes-${hoje()}.json`, { tipo: 'configuracoes', config }));
+$('exportar-historico').addEventListener('click', () => {
+  const lista = lerHistorico();
+  if (!lista) return avisarArquivo('Não foi possível ler o histórico.');
+  baixar(`historico-${hoje()}.json`, { tipo: 'historico', lista });
+});
+
+$('importar').addEventListener('change', async (e) => {
+  const arquivo = e.target.files[0];
+  e.target.value = '';
+  if (!arquivo) return;
+  try {
+    const dados = JSON.parse(await arquivo.text());
+    if (dados.tipo === 'configuracoes') {
+      const nova = normalizarConfig(dados.config);
+      if (!confirm('Substituir as configurações atuais? O histórico não muda.')) return;
+      if (!salvarConfig(nova)) return avisarArquivo('Não coube no navegador.');
+      ajustes.descartar();
+      ajustes.desenhar();
+      avisarArquivo('Configurações importadas.');
+    } else if (dados.tipo === 'historico') {
+      const atual = lerHistorico();
+      if (!atual) return avisarArquivo('Não foi possível ler o histórico atual.');
+      const tem = new Set(atual.map((o) => o.id));
+      const novos = dados.lista.map(normalizarOrcamento).filter((o) => !tem.has(o.id));
+      if (!gravarHistorico([...atual, ...novos])) return avisarArquivo('Não coube no navegador.');
+      avisarArquivo(`${novos.length} orçamento(s) acrescentado(s). Nenhum foi apagado.`);
+    } else {
+      throw new Error('tipo desconhecido');
+    }
+  } catch {
+    avisarArquivo('Esse arquivo não é deste app ou está danificado. Nada mudou.');
+  }
+});
+
+$('restaurar').addEventListener('click', () => {
+  if (!confirm('Voltar nome, cores, preços e regras ao padrão? O histórico não muda.')) return;
+  if (!salvarConfig(normalizarConfig(CONFIG_PADRAO))) return avisarArquivo('Não foi possível restaurar.');
+  ajustes.descartar();
+  ajustes.desenhar();
+  avisarArquivo('Padrão restaurado.');
+});
+
+aplicarAparencia();
+// Grava os exemplos já na primeira abertura, para mudanças de preço não os alterarem.
+if (lerHistorico()) gravarHistorico(lerHistorico());
 
 for (const [id, campo] of [['cliente', 'cliente'], ['desconto', 'descontoPct'], ['observacoes', 'observacoes']]) {
   $(id).addEventListener('input', (e) => { orcamento[campo] = e.target.value; atualizar(); });
@@ -262,6 +363,12 @@ $('lista').addEventListener('click', (e) => {
   const id = e.target.closest('[data-id]').dataset.id;
   const salvo = lerHistorico()?.find((o) => o.id === id);
   if (!salvo) return;
+  if (acao === 'apagar') {
+    if (!confirm(`Apagar o orçamento de ${salvo.cliente.trim() || 'sem nome'}? Não dá para desfazer.`)) return;
+    if (!gravarHistorico(lerHistorico().filter((o) => o.id !== id))) return alert('Não foi possível apagar.');
+    if (orcamento.id === id) { orcamento = novoOrcamento(); preencherCampos(); guardar(); }
+    return desenharHistorico();
+  }
   // Se já está aberto para edição, volta a ele sem perder o que foi digitado.
   if (acao === 'editar' && orcamento.id === id) return mostrar('novo');
   if (!podeDescartar()) return;

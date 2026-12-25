@@ -4,6 +4,7 @@ export function formatarReais(c) {
 }
 
 export function dataValidade(dataIso, dias) {
+  if (dias === null || dias === undefined) return 'a confirmar';
   const [a, m, d] = dataIso.split('-').map(Number);
   return new Date(a, m - 1, d + dias).toLocaleDateString('pt-BR');
 }
