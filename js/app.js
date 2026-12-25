@@ -215,7 +215,7 @@ function atualizar() {
   aviso.textContent = `O desconto máximo é ${orcamento.tabela.regras.descontoMaximoPct ?? 0}%. Foi aplicado o máximo.`;
 
   if (tela === 'previa') {
-    const linha = (a, b, classe = '') => `<div class="linha"><span>${escapar(a)}</span><span class="${classe}">${escapar(b)}</span></div>`;
+    const linha = (a, b, classe = '', tipo = '') => `<div class="linha ${tipo}"><span>${escapar(a)}</span><span class="${classe}">${escapar(b)}</span></div>`;
     $('previa').innerHTML = `<div class="cartao">
       ${linha('Cliente', orcamento.cliente.trim() || 'não informado')}
       ${r.itens.flat().map((l) => l.valor === null
@@ -224,7 +224,7 @@ function atualizar() {
       ${r.desconto ? linha(`Desconto (${r.descontoPct.toLocaleString('pt-BR')}%)`, `-${formatarReais(r.desconto)}`) : ''}
       ${linha(rotuloTotal(r), textoTotal(r))}
       ${linha('Válido até', dataValidade(orcamento.data, orcamento.tabela.regras.validadeDias))}
-      ${orcamento.observacoes.trim() ? linha('Observações', orcamento.observacoes.trim()) : ''}
+      ${orcamento.observacoes.trim() ? linha('Observações', orcamento.observacoes.trim(), '', 'bloco') : ''}
     </div>`;
     $('mensagem').value = montarMensagem(orcamento, r, configDoOrcamento());
   }

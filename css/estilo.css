@@ -16,7 +16,10 @@ button { font: 600 16px system-ui, sans-serif; min-height: 48px; border: 0; bord
 .opcao { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 4px 0; }
 .opcao input { width: 24px; height: 24px; margin: 0; }
 .linha { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #e6ecef; }
-.linha span:last-child { text-align: right; white-space: nowrap; }
+.linha > * { min-width: 0; overflow-wrap: anywhere; }
+.linha span:last-child { flex-shrink: 0; max-width: 62%; text-align: right; }
+.linha.bloco { display: block; }
+.linha.bloco span { display: block; max-width: none; text-align: left; white-space: pre-wrap; }
 .pendente { color: #9a4d00; font-weight: 600; }
 .alerta { color: #9a4d00; font-size: 14px; margin: -6px 0 8px; }
 footer { position: fixed; inset: auto 0 0 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fff; border-top: 1px solid #dde4e8; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
