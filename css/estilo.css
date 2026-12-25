@@ -23,3 +23,8 @@ footer { position: fixed; inset: auto 0 0 0; display: flex; justify-content: spa
 footer span { display: block; font-size: 13px; }
 footer strong { font-size: 19px; }
 footer button { flex-shrink: 0; }
+nav { display: grid; grid-template-columns: 1fr 1fr; background: #fff; }
+nav button { background: none; color: var(--texto); border-radius: 0; border-bottom: 3px solid transparent; }
+nav button.ativa { color: var(--cor); border-bottom-color: var(--cor); }
+.status-aprovado { background: #e3f4e6; }
+.status-recusado { background: #fbe7e7; }

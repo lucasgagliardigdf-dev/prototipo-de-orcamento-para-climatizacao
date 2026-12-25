@@ -16,9 +16,18 @@
     <strong id="empresa"></strong>
   </header>
 
+  <nav>
+    <button id="aba-novo" type="button">Orçamento</button>
+    <button id="aba-historico" type="button">Histórico</button>
+  </nav>
+
   <main>
     <section id="tela-novo">
-      <h1>Novo orçamento</h1>
+      <h1 id="titulo-form">Novo orçamento</h1>
+      <div id="aviso-precos" class="cartao" hidden>
+        <p></p>
+        <button id="precos-atuais" type="button" class="secundario">Usar preços atuais</button>
+      </div>
       <label>Cliente
         <input id="cliente" autocomplete="off" placeholder="Nome do cliente">
       </label>
@@ -39,7 +48,14 @@
       <div id="previa"></div>
       <h2>Mensagem para o WhatsApp</h2>
       <textarea id="mensagem" rows="16" readonly></textarea>
+      <button id="salvar" type="button" class="secundario">Salvar no histórico sem copiar</button>
+      <p id="retorno" class="alerta" role="status"></p>
       <button id="voltar" type="button" class="secundario">Voltar e ajustar</button>
+    </section>
+
+    <section id="tela-historico" hidden>
+      <h1>Histórico</h1>
+      <div id="lista"></div>
     </section>
   </main>
 

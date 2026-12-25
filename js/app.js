@@ -1,14 +1,18 @@
 import { calcular, fotografarTabela } from './calculo.js';
+import { STATUS, salvar, mudou, mudarStatus, usarPrecosAtuais, duplicar } from './historico.js';
+import { orcamentosDeExemplo } from './exemplos.js';
 import { formatarReais, montarMensagem, rotuloTotal, textoTotal, dataValidade } from './mensagem.js';
 import { CONFIG_PADRAO, BTUS } from './dados.js';
 
 const config = CONFIG_PADRAO;
 const CHAVE = 'orcamento.rascunho.v1';
+const CHAVE_HISTORICO = 'orcamento.historico.v1';
 const $ = (id) => document.getElementById(id);
 const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-const hoje = () => {
+const hoje = (diasAtras = 0) => {
   const d = new Date();
+  d.setDate(d.getDate() - diasAtras);
   return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 const novoItem = () => ({ servicoId: '', quantidade: '1', btus: '', metros: '', acessoDificil: false, ajusteEletrico: false });
@@ -30,6 +34,75 @@ function carregar() {
 
 function guardar() {
   try { localStorage.setItem(CHAVE, JSON.stringify(orcamento)); } catch { /* sem espaço ou bloqueado */ }
+}
+
+// null = o histórico não pôde ser lido; nesse caso nada é gravado por cima.
+function lerHistorico() {
+  try {
+    const texto = localStorage.getItem(CHAVE_HISTORICO);
+    if (texto === null) return orcamentosDeExemplo(config, hoje);
+    const lista = JSON.parse(texto);
+    return Array.isArray(lista) ? lista : null;
+  } catch {
+    return null;
+  }
+}
+
+function gravarHistorico(lista) {
+  try {
+    localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(lista));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function salvarNoHistorico() {
+  const lista = lerHistorico();
+  if (!lista) return false;
+  const novoId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const r = salvar(lista, orcamento, novoId);
+  if (!gravarHistorico(r.lista)) return false;
+  orcamento = r.registro;
+  atualizar();
+  return true;
+}
+
+// Antes de trocar o orçamento da tela, avisa se algo vai se perder.
+function podeDescartar() {
+  const vazio = !orcamento.id && !orcamento.cliente.trim() && orcamento.itens.every((i) => !i.servicoId);
+  const salvo = lerHistorico()?.find((o) => o.id === orcamento.id);
+  return vazio || !mudou(orcamento, salvo) || confirm('O orçamento na tela tem mudanças não salvas. Descartar?');
+}
+
+function abrir(novo) {
+  orcamento = novo;
+  preencherCampos();
+  mostrar('novo');
+}
+
+function desenharHistorico() {
+  const lista = lerHistorico();
+  if (!lista || !lista.length) {
+    $('lista').innerHTML = `<p>${lista ? 'Nenhum orçamento salvo.' : 'Não foi possível ler o histórico deste navegador.'}</p>`;
+    return;
+  }
+  $('lista').innerHTML = lista.map((o) => {
+    const r = calcular(o, o.tabela);
+    const total = r.parcial ? `${formatarReais(r.total)} + a confirmar` : formatarReais(r.total);
+    return `<div class="cartao" data-id="${escapar(o.id)}">
+      <div class="linha"><strong>${escapar(o.cliente.trim() || 'Sem nome')}</strong><span>${escapar(total)}</span></div>
+      <small>Data: ${dataValidade(o.data, 0)} · válido até ${dataValidade(o.data, o.tabela.regras.validadeDias)}</small>
+      <label>Status
+        <select class="status-${escapar(o.status)}">${Object.entries(STATUS).map(([v, t]) =>
+          `<option value="${v}" ${v === o.status ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      </label>
+      <div class="duas">
+        <button type="button" data-acao="editar">Editar</button>
+        <button type="button" data-acao="duplicar" class="secundario">Duplicar</button>
+      </div>
+    </div>`;
+  }).join('');
 }
 
 function desenharItens() {
@@ -65,6 +138,12 @@ const configDoOrcamento = () => ({ ...config, regras: orcamento.tabela.regras })
 
 function atualizar() {
   const r = calcular(orcamento, orcamento.tabela);
+  $('titulo-form').textContent = orcamento.id ? 'Editar orçamento' : 'Novo orçamento';
+  const atuais = JSON.stringify(fotografarTabela(config));
+  const antigo = Boolean(orcamento.id) && (orcamento.data !== hoje() || JSON.stringify(orcamento.tabela) !== atuais);
+  $('aviso-precos').hidden = !antigo;
+  $('aviso-precos').querySelector('p').textContent =
+    `Este orçamento usa os preços e a data de ${dataValidade(orcamento.data, 0)}.`;
   $('rotulo-total').textContent = rotuloTotal(r);
   $('total').textContent = r.parcial ? `${formatarReais(r.total)} + a confirmar` : formatarReais(r.total);
   $('acao').textContent = tela === 'novo' ? 'Ver prévia' : 'Copiar mensagem';
@@ -94,6 +173,12 @@ function mostrar(nova) {
   tela = nova;
   $('tela-novo').hidden = tela !== 'novo';
   $('tela-previa').hidden = tela !== 'previa';
+  $('tela-historico').hidden = tela !== 'historico';
+  document.querySelector('footer').hidden = tela === 'historico';
+  $('aba-novo').classList.toggle('ativa', tela !== 'historico');
+  $('aba-historico').classList.toggle('ativa', tela === 'historico');
+  $('retorno').textContent = '';
+  if (tela === 'historico') desenharHistorico();
   atualizar();
   window.scrollTo(0, 0);
 }
@@ -115,7 +200,9 @@ async function copiar() {
     campo.select();
     ok = document.execCommand('copy');
   }
+  const salvou = salvarNoHistorico();
   $('acao').textContent = ok ? 'Copiado ✓' : 'Selecione e copie o texto';
+  $('retorno').textContent = salvou ? 'Salvo no histórico.' : 'Atenção: não foi possível salvar no histórico.';
 }
 
 $('empresa').textContent = config.empresa.nome;
@@ -149,11 +236,37 @@ $('adicionar').addEventListener('click', () => { orcamento.itens.push(novoItem()
 $('voltar').addEventListener('click', () => mostrar('novo'));
 $('acao').addEventListener('click', () => (tela === 'novo' ? mostrar('previa') : copiar()));
 $('limpar').addEventListener('click', () => {
-  if (!confirm('Apagar o orçamento atual? O histórico ainda não existe nesta etapa.')) return;
-  orcamento = novoOrcamento();
-  preencherCampos();
-  mostrar('novo');
+  if (podeDescartar()) abrir(novoOrcamento());
+});
+
+$('aba-novo').addEventListener('click', () => mostrar('novo'));
+$('aba-historico').addEventListener('click', () => mostrar('historico'));
+$('salvar').addEventListener('click', () => {
+  $('retorno').textContent = salvarNoHistorico() ? 'Salvo no histórico.' : 'Não foi possível salvar.';
+});
+$('precos-atuais').addEventListener('click', () => abrir(usarPrecosAtuais(orcamento, config, hoje())));
+
+$('lista').addEventListener('change', (e) => {
+  const lista = lerHistorico();
+  if (!lista) return;
+  const id = e.target.closest('[data-id]').dataset.id;
+  if (!gravarHistorico(mudarStatus(lista, id, e.target.value))) alert('Não foi possível salvar o status.');
+  // Se esse orçamento está aberto na tela, o status dele acompanha.
+  if (orcamento.id === id) { orcamento.status = e.target.value; guardar(); }
+  desenharHistorico();
+});
+
+$('lista').addEventListener('click', (e) => {
+  const acao = e.target.dataset.acao;
+  if (!acao) return;
+  const id = e.target.closest('[data-id]').dataset.id;
+  const salvo = lerHistorico()?.find((o) => o.id === id);
+  if (!salvo) return;
+  // Se já está aberto para edição, volta a ele sem perder o que foi digitado.
+  if (acao === 'editar' && orcamento.id === id) return mostrar('novo');
+  if (!podeDescartar()) return;
+  abrir(acao === 'editar' ? structuredClone(salvo) : duplicar(salvo, config, hoje()));
 });
 
 preencherCampos();
-atualizar();
+mostrar('novo');
