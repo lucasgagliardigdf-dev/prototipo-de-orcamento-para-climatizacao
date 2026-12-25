@@ -1,0 +1,25 @@
+:root { --cor: #0b6e8f; --fundo: #f3f6f8; --texto: #17242b; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 16px/1.4 system-ui, sans-serif; background: var(--fundo); color: var(--texto); padding-bottom: 110px; }
+.aviso { background: #fff3c4; text-align: center; font-size: 13px; padding: 4px; }
+header { display: flex; gap: 10px; align-items: center; background: #fff; padding: 10px 16px; border-bottom: 1px solid #dde4e8; }
+main { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+h1 { font-size: 22px; } h2 { font-size: 17px; }
+label { display: block; font-weight: 600; font-size: 14px; margin: 12px 0; }
+input, select, textarea { display: block; width: 100%; margin-top: 4px; padding: 12px; font: 16px system-ui, sans-serif; border: 1px solid #b8c5cc; border-radius: 10px; background: #fff; color: inherit; }
+button { font: 600 16px system-ui, sans-serif; min-height: 48px; border: 0; border-radius: 10px; background: var(--cor); color: #fff; padding: 0 20px; cursor: pointer; }
+.secundario { width: 100%; background: #fff; color: var(--cor); border: 2px solid var(--cor); }
+.link { background: none; color: var(--cor); padding: 0; text-decoration: underline; font-weight: 400; }
+.cartao { background: #fff; border: 1px solid #dde4e8; border-radius: 14px; padding: 4px 14px 10px; margin: 12px 0; }
+.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opcao { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 4px 0; }
+.opcao input { width: 24px; height: 24px; margin: 0; }
+.linha { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #e6ecef; }
+.linha span:last-child { text-align: right; white-space: nowrap; }
+.pendente { color: #9a4d00; font-weight: 600; }
+.alerta { color: #9a4d00; font-size: 14px; margin: -6px 0 8px; }
+footer { position: fixed; inset: auto 0 0 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fff; border-top: 1px solid #dde4e8; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+footer span { display: block; font-size: 13px; }
+footer strong { font-size: 19px; }
+footer button { flex-shrink: 0; }

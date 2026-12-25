@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b6e8f">
+  <meta name="robots" content="noindex">
+  <title>Orçamento de climatização (protótipo)</title>
+  <link rel="icon" href="img/logo.svg">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <div class="aviso">Protótipo · todos os dados são fictícios</div>
+  <header>
+    <img id="logo" alt="" width="40" height="40">
+    <strong id="empresa"></strong>
+  </header>
+
+  <main>
+    <section id="tela-novo">
+      <h1>Novo orçamento</h1>
+      <label>Cliente
+        <input id="cliente" autocomplete="off" placeholder="Nome do cliente">
+      </label>
+      <div id="itens"></div>
+      <button id="adicionar" type="button" class="secundario">+ Adicionar serviço</button>
+      <label>Desconto (%)
+        <input id="desconto" inputmode="decimal" placeholder="0">
+      </label>
+      <p id="aviso-desconto" class="alerta" hidden></p>
+      <label>Observações
+        <textarea id="observacoes" rows="3" placeholder="Ex.: atendimento no período da tarde"></textarea>
+      </label>
+      <button id="limpar" type="button" class="link">Limpar e começar outro</button>
+    </section>
+
+    <section id="tela-previa" hidden>
+      <h1>Prévia</h1>
+      <div id="previa"></div>
+      <h2>Mensagem para o WhatsApp</h2>
+      <textarea id="mensagem" rows="16" readonly></textarea>
+      <button id="voltar" type="button" class="secundario">Voltar e ajustar</button>
+    </section>
+  </main>
+
+  <footer>
+    <div><span id="rotulo-total">Total</span><strong id="total"></strong></div>
+    <button id="acao" type="button"></button>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

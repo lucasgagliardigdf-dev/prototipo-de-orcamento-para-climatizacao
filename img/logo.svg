@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Logo fictício">
+  <rect width="64" height="64" rx="14" fill="#0b6e8f"/>
+  <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+    <path d="M14 22h24a6 6 0 1 0-6-6"/>
+    <path d="M14 33h34a7 7 0 1 1-7 7"/>
+    <path d="M14 44h14a5 5 0 1 1-5 5"/>
+  </g>
+</svg>
